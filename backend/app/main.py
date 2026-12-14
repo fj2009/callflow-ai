@@ -1,9 +1,13 @@
 import logging
 from contextlib import asynccontextmanager
+import sys
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
-from app.core.config import get_settings
+from app.core.config import get_settings, base_dir
 from app.db.session import init_db, SessionLocal
 from app.db.seed import seed_if_empty
 from app.api.routes_calls import router as calls_router
@@ -15,6 +19,11 @@ from app.api.routes_webcall import router as webcall_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("callflow")
+
+def _static_dir() -> Path:
+    if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
+        return Path(sys._MEIPASS) / 'static'
+    return base_dir() / 'frontend' / 'dist'
 
 
 @asynccontextmanager
@@ -66,3 +75,25 @@ async def config():
         "has_twilio": bool(s.twilio_account_sid and s.twilio_auth_token),
         "ready": bool(s.twilio_account_sid and s.twilio_auth_token and s.twilio_phone_number and s.openai_api_key),
     }
+
+# Frontend estatico (build embebido en ejecutable o frontend/dist en dev)
+STATIC_DIR = _static_dir()
+if STATIC_DIR.exists():
+    assets = STATIC_DIR / 'assets'
+    if assets.exists():
+        app.mount('/assets', StaticFiles(directory=str(assets)), name='assets')
+
+    @app.get('/{full_path:path}', include_in_schema=False)
+    async def spa(full_path: str):
+        if full_path.startswith('api') or full_path.startswith('twilio') or full_path.startswith('ws') or full_path.startswith('health'):
+            from fastapi import HTTPException
+            raise HTTPException(404)
+        target = STATIC_DIR / full_path
+        if full_path and target.exists() and target.is_file():
+            return FileResponse(str(target))
+        index = STATIC_DIR / 'index.html'
+        if index.exists():
+            return FileResponse(str(index))
+        from fastapi import HTTPException
+        raise HTTPException(404)
+

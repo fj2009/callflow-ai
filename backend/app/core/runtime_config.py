@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 from typing import Any
 from app.core.config import get_settings
@@ -10,7 +11,12 @@ EDITABLE = [
     "openai_api_key", "openai_model", "deepgram_api_key", "elevenlabs_api_key",
 ]
 
-ENV_PATH = Path(__file__).resolve().parents[3] / ".env"  # repo root/.env
+def _base_dir() -> Path:
+    if getattr(sys, 'frozen', False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parents[3]
+
+ENV_PATH = _base_dir() / ".env"
 
 
 def current() -> dict[str, Any]:

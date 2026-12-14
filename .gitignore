@@ -25,3 +25,9 @@ dist/
 data/postgres/
 *.db
 *.sqlite
+
+# PyInstaller
+build/
+backend/build/
+backend/dist/
+*.spec.bak

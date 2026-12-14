@@ -181,6 +181,17 @@ npm install
 
 ### 4. Ejecutar
 
+**Opción A — Ejecutable (recomendado, sin instalar nada):** descarga el binario de [Releases](https://github.com/fj2009/callflow-ai/releases) (`callflow-ai-linux-x64` o `callflow-ai-windows-x64.exe`), ponlo en una carpeta junto a `.env.example` (renombrado a `.env` si quieres) y ejecútalo. Abre el navegador en `http://localhost:8010` y ve a **“Puesta en marcha”**.
+
+```bash
+# Linux
+chmod +x ./callflow-ai-linux-x64
+./callflow-ai-linux-x64
+# Windows (PowerShell)
+.\callflow-ai-windows-x64.exe
+```
+
+**Opción B — Desde código (dev):**
 ```bash
 # opcional: base de datos y redis reales
 docker compose up -d
@@ -192,8 +203,16 @@ cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8010 --reload
 cd frontend && npm run dev
 ```
 
-- Dashboard: http://localhost:5173 → abre **“Puesta en marcha”** y conecta tu móvil + número.
-- API / health: http://localhost:8010/health
+- Dashboard dev: http://localhost:5173 · Ejecutable/API: http://localhost:8010
+
+### Generar el ejecutable
+```bash
+# Linux
+./build.sh
+# Windows (PowerShell)
+./build.ps1
+```
+Genera `backend/dist/callflow-ai` (o `.exe`) con el frontend embebido. (El workflow de release en GitHub Actions va en `.github/workflows/release.yml`; hay que añadirlo con un token con scope `workflow`).
 
 ## Conectar Twilio (real)
 

@@ -1,9 +1,24 @@
+import os
+import sys
 from functools import lru_cache
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def base_dir() -> Path:
+    if getattr(sys, 'frozen', False):
+        return Path(sys.executable).resolve().parent
+    # backend/app/core/config.py -> repo root
+    return Path(__file__).resolve().parents[3]
+
+
+def _env_files():
+    b = base_dir()
+    return (b / ".env", b / "backend" / ".env", ".env")
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=(".env", "../.env"), extra="ignore")
+    model_config = SettingsConfigDict(env_file=_env_files(), extra="ignore")
 
     app_name: str = "CallFlow AI"
     app_env: str = "development"
@@ -42,15 +57,23 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6380/0"
     database_url: str = "postgresql+asyncpg://callflow:callflow@localhost:5436/callflow"
     use_sqlite_fallback: bool = True
-    sqlite_path: str = "./data/callflow.db"
+    sqlite_path: str = ""
 
     rag_embedding_model: str = "text-embedding-3-small"
     rag_top_k: int = 4
 
     @property
+    def data_dir(self) -> Path:
+        d = base_dir() / "data"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    @property
     def database_url_effective(self) -> str:
         if self.use_sqlite_fallback:
-            return f"sqlite+aiosqlite:///{self.sqlite_path}"
+            path = Path(self.sqlite_path) if self.sqlite_path else (self.data_dir / "callflow.db")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            return f"sqlite+aiosqlite:///{path.as_posix()}"
         return self.database_url
 
 
