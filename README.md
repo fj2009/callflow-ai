@@ -19,6 +19,19 @@
 
 ---
 
+## Puesta en marcha en 2 minutos
+
+Solo necesitas **tu móvil** y **un número de teléfono** (Twilio). El panel de *Puesta en marcha* te guía:
+
+1. Indica el nombre de tu negocio y **tu móvil** (para escalar y pruebas).
+2. Pega las claves (OpenAI + Twilio; Deepgram/ElevenLabs opcionales).
+3. Pon tu **número Twilio** y tu URL pública (ngrok) — los webhooks se configuran solos.
+4. (Opcional) **Compra un número** desde el propio panel y queda conectado automáticamente.
+5. Pulsa **“Llamarme ahora”** y el agente te llama al móvil para la prueba de punta a punta.
+
+<img src="docs/screenshots/setup.png" alt="Puesta en marcha" width="100%" />
+<sub><b>Puesta en marcha</b> — configura móvil + número y deja el agente operativo.</sub>
+
 ## Vista general
 
 | Capa | Tecnología | Rol |
@@ -29,7 +42,7 @@
 | Texto → voz | **ElevenLabs / OpenAI TTS** | Respuesta de voz natural y de baja latencia |
 | Datos | **PostgreSQL + pgvector / SQLite** | Llamadas, mensajes, tool calls, clientes, productos y RAG |
 | Sesión | **Redis** (fallback en memoria) | Contexto caliente por llamada |
-| Dashboard | **React + Vite + Motion** | Supervisión en vivo, traza del agente y analítica (SSE) |
+| Dashboard | **React + Vite + Motion** | Setup guiado + supervisión en vivo, traza y analítica (SSE) |
 
 ## Dashboard
 
@@ -74,9 +87,10 @@
 - **Tiempo real por SSE**: el backend emite eventos y el dashboard se actualiza sin recargar.
 
 ### API y operación
+- **Setup guiado** (`/api/setup/*`): guarda config en `.env` en caliente, prueba credenciales Twilio, configura webhooks, lista/compra números y lanza una llamada de prueba a tu móvil.
 - Webhook Twilio (`/twilio/voice`) + stream WebSocket (`/ws/twilio`) para audio bidireccional.
-- Endpoints de llamadas, detalle, configuración y salud.
 - **Simulador sin teléfono** (`/api/sim/start` + `/api/sim/message`) para probar el grafo y el dashboard sin Twilio.
+- **Llamada web** (`/ws/webcall`) para probar por navegador (STT OpenAI).
 - Logging completo por llamada: transcripción, herramientas, tiempos y resumen.
 
 ## Arquitectura
@@ -178,7 +192,7 @@ cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8010 --reload
 cd frontend && npm run dev
 ```
 
-- Dashboard: http://localhost:5173
+- Dashboard: http://localhost:5173 → abre **“Puesta en marcha”** y conecta tu móvil + número.
 - API / health: http://localhost:8010/health
 
 ## Conectar Twilio (real)
@@ -232,6 +246,13 @@ Variables principales (`.env.example`):
 |---|---|---|
 | `GET` | `/health` | Estado del servicio |
 | `GET` | `/api/config` | Configuración pública (flags de integraciones) |
+| `GET/POST` | `/api/setup/config` | Leer/guardar configuración (persiste en `.env`, aplica en caliente) |
+| `GET` | `/api/setup/status` | Estado de readiness (Twilio/número/móvil/LLM) |
+| `POST` | `/api/setup/test` | Verifica credenciales Twilio |
+| `POST` | `/api/setup/configure-webhooks` | Configura webhooks voice/status en el número Twilio |
+| `GET` | `/api/setup/available-numbers` | Busca números disponibles por país/patrón |
+| `POST` | `/api/setup/buy-number` | Compra un número y lo configura automáticamente |
+| `POST` | `/api/setup/test-call` | Llama a tu móvil para prueba end-to-end |
 | `POST` | `/twilio/voice` | Webhook de entrada Twilio (devuelve TwiML) |
 | `WS` | `/ws/twilio` | Media stream bidireccional de audio |
 | `POST` | `/twilio/status` | Callback de estado de llamada |
@@ -240,6 +261,7 @@ Variables principales (`.env.example`):
 | `GET` | `/api/events` | Stream SSE en tiempo real (`?call_id=` opcional) |
 | `POST` | `/api/sim/start` | Inicia llamada simulada |
 | `POST` | `/api/sim/message` | Envía mensaje a llamada simulada |
+| `WS` | `/ws/webcall` | Llamada desde navegador (audio/texto) |
 
 ## Seguridad y producción
 

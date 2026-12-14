@@ -10,6 +10,8 @@ from app.api.routes_calls import router as calls_router
 from app.api.routes_twilio import router as twilio_router
 from app.api.routes_events import router as events_router
 from app.api.routes_sim import router as sim_router
+from app.api.routes_setup import router as setup_router
+from app.api.routes_webcall import router as webcall_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("callflow")
@@ -38,6 +40,8 @@ app.add_middleware(
 app.include_router(calls_router, prefix="/api", tags=["calls"])
 app.include_router(events_router, prefix="/api", tags=["events"])
 app.include_router(sim_router, prefix="/api", tags=["sim"])
+app.include_router(setup_router, prefix="/api", tags=["setup"])
+app.include_router(webcall_router, tags=["webcall"])
 app.include_router(twilio_router, tags=["twilio"])
 
 
@@ -48,13 +52,17 @@ async def health():
 
 @app.get("/api/config")
 async def config():
+    s = get_settings()
     return {
-        "business_name": settings.business_name,
-        "agent_name": settings.agent_name,
-        "language": settings.business_language,
-        "transfer_number": settings.transfer_number,
-        "has_openai": bool(settings.openai_api_key),
-        "has_deepgram": bool(settings.deepgram_api_key),
-        "has_elevenlabs": bool(settings.elevenlabs_api_key),
-        "has_twilio": bool(settings.twilio_account_sid),
+        "business_name": s.business_name,
+        "agent_name": s.agent_name,
+        "language": s.business_language,
+        "transfer_number": s.transfer_number,
+        "agent_number": s.twilio_phone_number,
+        "public_base_url": s.public_base_url,
+        "has_openai": bool(s.openai_api_key),
+        "has_deepgram": bool(s.deepgram_api_key),
+        "has_elevenlabs": bool(s.elevenlabs_api_key),
+        "has_twilio": bool(s.twilio_account_sid and s.twilio_auth_token),
+        "ready": bool(s.twilio_account_sid and s.twilio_auth_token and s.twilio_phone_number and s.openai_api_key),
     }

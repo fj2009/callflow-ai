@@ -3,12 +3,12 @@ import { motion, AnimatePresence } from 'motion/react'
 import { ToolCallCard, ToolCallGroup } from './components/ui/tool-call-card'
 import { ThinkingLoader } from './components/ui/thinking-loader'
 import { useEvents, type LiveEvent } from './hooks/useEvents'
-import { getCall, getConfig, listCalls, type CallDetail, type CallRow } from './lib/api'
+import { getCall, getConfig, listCalls, getSetup, saveSetup, testSetup, configureWebhooks, availableNumbers, buyNumber, testCall, type CallDetail, type CallRow } from './lib/api'
 
-type View = 'live' | 'trace' | 'analytics' | 'history'
+type View = 'setup' | 'live' | 'trace' | 'analytics' | 'history'
 
 export function App() {
-  const [view, setView] = useState<View>('live')
+  const [view, setView] = useState<View>('setup')
   const [calls, setCalls] = useState<CallRow[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [detail, setDetail] = useState<CallDetail | null>(null)
@@ -16,15 +16,10 @@ export function App() {
   const events = useEvents()
 
   const refresh = async () => { const rows = await listCalls(); setCalls(rows); if (!selected && rows[0]) setSelected(rows[0].id) }
-  useEffect(() => { refresh(); getConfig().then(setConfig).catch(() => {}); }, [])
+  const refreshConfig = async () => { try { const c = await getConfig(); setConfig(c); if (c.ready) setView(v => v==='setup'? 'live': v) } catch {} }
+  useEffect(() => { refresh(); refreshConfig(); }, [])
   useEffect(() => { const t = setInterval(refresh, 5000); return () => clearInterval(t) }, [])
-  useEffect(() => {
-    // refresco rapido ante eventos relevantes
-    const last = events[events.length - 1]
-    if (!last) return
-    if (['call.started', 'call.ended', 'call.state', 'tool.call', 'call.transcript'].includes(last.type)) refresh()
-    if (last.call_id && !selected) setSelected(last.call_id)
-  }, [events.length])
+  useEffect(() => { const last = events[events.length - 1]; if (!last) return; if (['call.started','call.ended','call.state','tool.call','call.transcript'].includes(last.type)) refresh(); if (last.call_id && !selected) setSelected(last.call_id) }, [events.length])
   useEffect(() => { if (selected) getCall(selected).then(setDetail).catch(() => setDetail(null)) }, [selected, events.length])
 
   const liveCalls = calls.filter(c => c.status === 'active')
@@ -33,33 +28,31 @@ export function App() {
   return (
     <div className="app">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">CF</div>
-          <div><h1>CallFlow AI</h1><p>{config.business_name || 'Centro de llamadas IA'}</p></div>
-        </div>
+        <div className="brand"><div className="brand-mark">CF</div><div><h1>CallFlow AI</h1><p>{config.business_name || 'Centro de llamadas IA'}</p></div></div>
         <nav className="nav">
-          {([['live','Llamadas en vivo'],['trace','Traza del agente'],['analytics','Analitica'],['history','Historial']] as [View,string][]).map(([k,label]) => (
-            <button key={k} data-active={view===k} onClick={() => setView(k)}><span className="dot" />{label}</button>
+          {([['setup','Puesta en marcha'],['live','Llamadas en vivo'],['trace','Traza del agente'],['analytics','Analitica'],['history','Historial']] as [View,string][]).map(([k,label]) => (
+            <button key={k} data-active={view===k} onClick={() => setView(k)}><span className="dot" />{label}{k==='setup' && !config.ready ? <span style={{marginLeft:'auto',fontSize:10,color:'#f2a15c'}}>●</span> : null}</button>
           ))}
         </nav>
         <div className="side-footer">
-          <span className="pill"><span style={{width:6,height:6,borderRadius:9,background:'#7ee787',display:'inline-block'}}/> {config.agent_name || 'Agente'} activo</span>
-          <div>OpenAI: {config.has_openai ? 'ok' : 'sin clave'}</div>
-          <div>Deepgram: {config.has_deepgram ? 'ok' : 'fallback'}</div>
-          <div>ElevenLabs: {config.has_elevenlabs ? 'ok' : 'fallback'}</div>
-          <div>Twilio: {config.has_twilio ? 'ok' : 'sin clave'}</div>
+          <span className="pill"><span style={{width:6,height:6,borderRadius:9,background:config.ready?'#7ee787':'#f2a15c',display:'inline-block'}}/> {config.ready ? `${config.agent_name || 'Agente'} listo` : 'Falta configuracion'}</span>
+          <div>Agente: <span className={config.agent_number?'ok':'muted'}>{config.agent_number || 'sin numero'}</span></div>
+          <div>Movil: <span className={config.transfer_number?'ok':'muted'}>{config.transfer_number || 'sin movil'}</span></div>
+          <div>OpenAI: {config.has_openai ? <span className="ok">ok</span> : <span className="warn">sin clave</span>}</div>
+          <div>Twilio: {config.has_twilio ? <span className="ok">ok</span> : <span className="warn">sin clave</span>}</div>
         </div>
       </aside>
       <main className="main">
         <header className="page-head">
           <div>
-            <h2>{view==='live'?'Llamadas en vivo':view==='trace'?'Traza del agente':view==='analytics'?'Analitica':'Historial de llamadas'}</h2>
-            <p>Supervision en tiempo real del agente de voz. Eventos via SSE.</p>
+            <h2>{({setup:'Puesta en marcha',live:'Llamadas en vivo',trace:'Traza del agente',analytics:'Analitica',history:'Historial de llamadas'} as any)[view]}</h2>
+            <p>{view==='setup' ? 'Conecta tu movil y un numero de telefono: el agente queda operativo en minutos.' : 'Supervision en tiempo real del agente de voz. Eventos via SSE.'}</p>
           </div>
-          <ThinkingLoader phases={["Escuchando eventos","Sincronizando llamadas","Listo"]} done={events.length>0} doneLabel={(s)=>`Conectado · ${events.length} eventos`} />
+          <ThinkingLoader phases={["Escuchando eventos","Sincronizando","Listo"]} done={events.length>0} doneLabel={()=>`Conectado · ${events.length} eventos`} />
         </header>
         <AnimatePresence mode="wait">
           <motion.div key={view} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}} transition={{duration:.22}}>
+            {view === 'setup' && <SetupView config={config} onSaved={() => { refreshConfig(); refresh(); }} />}
             {view === 'live' && <LiveView calls={calls} liveCalls={liveCalls} selected={selected} setSelected={setSelected} detail={detail} events={selectedEvents} />}
             {view === 'trace' && <TraceView detail={detail} events={selectedEvents} />}
             {view === 'analytics' && <AnalyticsView calls={calls} />}
@@ -67,6 +60,100 @@ export function App() {
           </motion.div>
         </AnimatePresence>
       </main>
+    </div>
+  )
+}
+
+function SetupView({config, onSaved}:{config:any; onSaved:()=>void}){
+  const [form, setForm] = useState<any>({ public_base_url:'', business_name:'', agent_name:'Sofia', transfer_number:'', twilio_account_sid:'', twilio_auth_token:'', twilio_phone_number:'', openai_api_key:'', deepgram_api_key:'', elevenlabs_api_key:'' })
+  const [status, setStatus] = useState<any>(null)
+  const [msg, setMsg] = useState<string>('')
+  const [busy, setBusy] = useState<string>('')
+  const [avail, setAvail] = useState<any[]>([])
+  const [country, setCountry] = useState('ES')
+  const [contains, setContains] = useState('')
+  useEffect(()=>{ getSetup().then(d=>{ setStatus(d.status); setForm((f:any)=>({...f, ...d.config, public_base_url: d.status?.public_base_url || f.public_base_url, transfer_number: d.status?.mobile_number || f.transfer_number, twilio_phone_number: d.status?.agent_number || f.twilio_phone_number })) }).catch(()=>{}) },[])
+  const set = (k:string,v:string)=>setForm((f:any)=>({...f,[k]:v}))
+  const save = async ()=>{ setBusy('save'); setMsg(''); try{ const r=await saveSetup(form); setStatus(r.status); setMsg(r.status?.webhooks_configured ? 'Guardado y webhooks de Twilio configurados automaticamente.' : 'Configuracion guardada.'); onSaved(); }catch(e:any){ setMsg('Error: '+e.message) } finally{ setBusy('') } }
+  const test = async ()=>{ setBusy('test'); setMsg(''); try{ const r=await testSetup(); setStatus(r); setMsg(r.twilio?.ok ? `Twilio OK (${r.twilio.account}).` : `Twilio: ${r.twilio?.error||'sin credenciales'}`); onSaved(); }catch(e:any){ setMsg('Error: '+e.message) } finally{ setBusy('') } }
+  const hook = async ()=>{ setBusy('hook'); setMsg(''); try{ await configureWebhooks(); setMsg('Webhooks configurados en tu numero Twilio.'); const s=await getSetup(); setStatus(s.status); onSaved(); }catch(e:any){ setMsg('Error: '+e.message) } finally{ setBusy('') } }
+  const search = async ()=>{ setBusy('search'); setMsg(''); try{ const r=await availableNumbers(country,contains); setAvail(r.numbers||[]); if(!(r.numbers||[]).length) setMsg('No hay numeros con ese filtro.'); }catch(e:any){ setMsg('Error: '+e.message) } finally{ setBusy('') } }
+  const buy = async ()=>{ setBusy('buy'); setMsg(''); try{ const r=await buyNumber(country,contains); setMsg(`Numero comprado y configurado: ${r.number.phone_number}`); setForm((f:any)=>({...f, twilio_phone_number:r.number.phone_number})); setStatus(r.status); onSaved(); }catch(e:any){ setMsg('Error: '+e.message) } finally{ setBusy('') } }
+  const callMe = async ()=>{ setBusy('call'); setMsg(''); try{ const r=await testCall(form.transfer_number); setMsg(`Llamada de prueba lanzada a ${r.to} (SID ${r.call_sid}). Atiende el movil.`); }catch(e:any){ setMsg('Error: '+e.message) } finally{ setBusy('') } }
+  const base = status?.public_base_url || form.public_base_url || 'https://TU-URL-PUBLICA'
+  return (
+    <div className="steps">
+      <div className="grid cols-2">
+        <div className="card">
+          <h3>1. Tu negocio y tu movil</h3>
+          <div className="form">
+            <div className="row">
+              <div className="field"><label>Nombre del negocio</label><input value={form.business_name} onChange={e=>set('business_name',e.target.value)} placeholder="Tienda Electronica Nova"/></div>
+              <div className="field"><label>Nombre del agente</label><input value={form.agent_name} onChange={e=>set('agent_name',e.target.value)} placeholder="Sofia"/></div>
+            </div>
+            <div className="field"><label>Tu movil (a donde escalar / recibir prueba)</label><input value={form.transfer_number} onChange={e=>set('transfer_number',e.target.value)} placeholder="+34600111222"/></div>
+            <div className="field"><label>Descripcion del negocio</label><input value={form.business_description||''} onChange={e=>set('business_description',e.target.value)} placeholder="Que vendes y como atiendes"/></div>
+          </div>
+        </div>
+        <div className="card">
+          <h3>2. Claves (se guardan en .env)</h3>
+          <div className="form">
+            <div className="field"><label>OpenAI API key (cerebro del agente)</label><input value={form.openai_api_key} onChange={e=>set('openai_api_key',e.target.value)} placeholder="sk-..." /></div>
+            <div className="row">
+              <div className="field"><label>Deepgram API key (voz→texto, recomendado)</label><input value={form.deepgram_api_key} onChange={e=>set('deepgram_api_key',e.target.value)} placeholder="dg_..." /></div>
+              <div className="field"><label>ElevenLabs API key (texto→voz)</label><input value={form.elevenlabs_api_key} onChange={e=>set('elevenlabs_api_key',e.target.value)} placeholder="xi-..." /></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <h3>3. Twilio (numero del agente)</h3>
+        <div className="form">
+          <div className="row">
+            <div className="field"><label>TWILIO_ACCOUNT_SID</label><input value={form.twilio_account_sid} onChange={e=>set('twilio_account_sid',e.target.value)} placeholder="AC..."/></div>
+            <div className="field"><label>TWILIO_AUTH_TOKEN</label><input value={form.twilio_auth_token} onChange={e=>set('twilio_auth_token',e.target.value)} placeholder="token"/></div>
+          </div>
+          <div className="row">
+            <div className="field"><label>Numero del agente (Twilio, E.164)</label><input value={form.twilio_phone_number} onChange={e=>set('twilio_phone_number',e.target.value)} placeholder="+34..."/></div>
+            <div className="field"><label>URL publica (ngrok/cloudflare)</label><input value={form.public_base_url} onChange={e=>set('public_base_url',e.target.value)} placeholder="https://xxxx.ngrok-free.app"/></div>
+          </div>
+          <div className="row" style={{alignItems:'center'}}>
+            <button className="btn" onClick={save} disabled={!!busy}>{busy==='save'?'Guardando...':'Guardar configuracion'}</button>
+            <button className="btn secondary" onClick={test} disabled={!!busy}>Probar credenciales</button>
+            <button className="btn secondary" onClick={hook} disabled={!!busy}>Configurar webhooks</button>
+          </div>
+          <div className="notice">Webhook de voz: <span className="code">{base}/twilio/voice</span> · Estado: <span className="code">{base}/twilio/status</span>. Se configuran solos al guardar si el numero ya existe en tu cuenta Twilio.</div>
+        </div>
+      </div>
+
+      <div className="grid cols-2">
+        <div className="card">
+          <h3>4. Comprar numero automaticamente (opcional)</h3>
+          <p className="muted" style={{marginTop:0,lineHeight:1.6}}>Busca y compra un numero con voz en tu cuenta Twilio y lo deja listo con los webhooks.</p>
+          <div className="row">
+            <div className="field" style={{maxWidth:120}}><label>Pais</label><input value={country} onChange={e=>setCountry(e.target.value.toUpperCase())} placeholder="ES"/></div>
+            <div className="field"><label>Contiene (opcional)</label><input value={contains} onChange={e=>setContains(e.target.value)} placeholder="91"/></div>
+          </div>
+          <div className="row" style={{marginTop:12}}>
+            <button className="btn secondary" onClick={search} disabled={!!busy}>Buscar disponibles</button>
+            <button className="btn" onClick={buy} disabled={!!busy}>{busy==='buy'?'Comprando...':'Comprar y configurar'}</button>
+          </div>
+          {avail.length>0 && <div style={{marginTop:12,display:'grid',gap:6}}>{avail.slice(0,6).map((n:any)=><div key={n.phone_number} className="status-item"><span>{n.friendly_name}</span><span className="muted">{n.locality||n.region||''}</span></div>)}</div>}
+        </div>
+        <div className="card">
+          <h3>5. Probar de punta a punta</h3>
+          <div className="status-grid" style={{marginBottom:12}}>
+            <div className="status-item"><span>Twilio</span><span className={status?.has_twilio?'ok':'bad'}>{status?.has_twilio?'conectado':'falta'}</span></div>
+            <div className="status-item"><span>Numero agente</span><span className={status?.has_number?'ok':'bad'}>{status?.agent_number||'falta'}</span></div>
+            <div className="status-item"><span>Tu movil</span><span className={status?.has_mobile?'ok':'warn'}>{status?.mobile_number||'opcional'}</span></div>
+            <div className="status-item"><span>OpenAI</span><span className={status?.has_openai?'ok':'bad'}>{status?.has_openai?'ok':'falta'}</span></div>
+          </div>
+          <p className="muted" style={{lineHeight:1.6}}>Pulsa para que el agente te llame a tu movil (requiere URL publica + Twilio + numero configurado).</p>
+          <div className="row"><button className="btn" onClick={callMe} disabled={!!busy}>{busy==='call'?'Llamando...':'Llamarme ahora'}</button></div>
+          {msg && <div className="notice" style={{marginTop:12}}>{msg}</div>}
+        </div>
+      </div>
     </div>
   )
 }
@@ -87,7 +174,7 @@ function LiveView({calls, liveCalls, selected, setSelected, detail, events}:{cal
               <span className={`badge ${c.status==='active'?'ok':c.status==='transferred'?'warn':''}`}>{c.status}</span>
             </div>
           ))}
-          {calls.length===0 && <div className="empty">Sin llamadas aun. Llama al numero Twilio o simula via webhook.</div>}
+          {calls.length===0 && <div className="empty">Sin llamadas aun. Ve a "Puesta en marcha" para configurar tu numero y movil.</div>}
         </div>
       </div>
       <div className="card">
@@ -112,7 +199,6 @@ function LiveView({calls, liveCalls, selected, setSelected, detail, events}:{cal
 }
 
 function ToolCalls({events, persisted}:{events:LiveEvent[]; persisted:any[]}) {
-  // combina eventos en vivo + persistidos
   const fromEvents = events.filter(e=>e.type==='tool.call').map((e,i)=>({
     id: `ev-${i}-${e.at}`, name: e.payload.name, arguments: e.payload.arguments, result: e.payload.result,
     status: e.payload.status || 'success', latency_ms: e.payload.latency_ms || 0

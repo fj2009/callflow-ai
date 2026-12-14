@@ -1,0 +1,67 @@
+<!doctype html><html lang="es"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1400"/>
+<title>CallFlow AI Setup</title>
+<style>
+:root{--bg:#0b0d10;--surface:#14171c;--surface2:#191d24;--line:rgba(255,255,255,.08);--ink:#f2f2f2;--muted:#9a9a9a;--accent:#7ee787;--radius:14px;--font:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font)}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+.sidebar{padding:24px 18px;border-right:1px solid var(--line);background:#0f1216;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;gap:12px;align-items:center}.brand-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#7ee787,#2ea043);display:grid;place-items:center;color:#06210d;font-weight:800}
+.brand h1{font-size:16px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.nav div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--muted);margin-bottom:6px}
+.nav div[data-active="true"]{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)} .dot{width:8px;height:8px;border-radius:99px;background:#444}.nav div[data-active="true"] .dot{background:var(--accent)}
+.side-footer{margin-top:auto;color:var(--muted);font-size:12px;display:grid;gap:8px}.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(242,161,92,.1);color:#f2a15c;font-size:12px}
+.ok{color:#7ee787}.bad{color:#ff7b72}.warn{color:#f2a15c}
+.main{padding:28px}.page-head h2{margin:0;font-size:28px}.page-head p{margin:6px 0 18px;color:var(--muted)}
+.grid{display:grid;gap:16px}.cols-2{grid-template-columns:1fr 1fr}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h3{margin:0 0 14px;font-size:14px;color:var(--muted);font-weight:500}
+.form{display:grid;gap:12px}.row{display:flex;gap:10px}.field{display:grid;gap:6px;flex:1}.field label{font-size:12px;color:var(--muted)}
+.field input{background:#0f1216;border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:10px;font:inherit;font-size:14px}
+.btn{display:inline-flex;align-items:center;padding:10px 14px;border-radius:10px;background:#1f6f3a;color:#eaffef;font-weight:600;border:1px solid rgba(126,231,135,.25);font-size:13px;margin-right:8px}
+.btn.secondary{background:#1b1f27;color:var(--ink);border-color:var(--line)}
+.notice{padding:12px 14px;border-radius:10px;background:#16202b;border:1px solid rgba(110,168,255,.2);color:#c9ddff;font-size:13px;line-height:1.6;margin-top:12px}
+.code{font-family:ui-monospace,monospace;background:#0f1216;padding:2px 6px;border-radius:6px;font-size:12px}
+.status-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}.status-item{padding:10px 12px;border-radius:10px;background:var(--surface2);font-size:13px;display:flex;justify-content:space-between}
+.muted{color:var(--muted)}
+</style></head><body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">CF</div><div><h1>CallFlow AI</h1><p>Tienda Electronica Nova</p></div></div>
+    <nav class="nav">
+      <div data-active="true"><span class="dot"></span>Puesta en marcha <span style="margin-left:auto;font-size:10px;color:#f2a15c">●</span></div>
+      <div><span class="dot"></span>Llamadas en vivo</div>
+      <div><span class="dot"></span>Traza del agente</div>
+      <div><span class="dot"></span>Analitica</div>
+    </nav>
+    <div class="side-footer"><span class="pill"><span style="width:6px;height:6px;border-radius:9px;background:#f2a15c;display:inline-block"></span> Falta configuracion</span><div>Agente: <span class="muted">sin numero</span></div><div>Movil: <span class="muted">sin movil</span></div><div>OpenAI: <span class="warn">sin clave</span></div><div>Twilio: <span class="warn">sin clave</span></div></div>
+  </aside>
+  <main class="main">
+    <div class="page-head"><h2>Puesta en marcha</h2><p>Conecta tu movil y un numero de telefono: el agente queda operativo en minutos.</p></div>
+    <div class="grid cols-2">
+      <div class="card"><h3>1. Tu negocio y tu movil</h3>
+        <div class="form"><div class="row"><div class="field"><label>Nombre del negocio</label><input value="Tienda Electronica Nova"/></div><div class="field"><label>Nombre del agente</label><input value="Sofia"/></div></div>
+        <div class="field"><label>Tu movil (a donde escalar / recibir prueba)</label><input value="+34 600 111 222"/></div></div>
+      </div>
+      <div class="card"><h3>2. Claves (se guardan en .env)</h3>
+        <div class="form"><div class="field"><label>OpenAI API key (cerebro del agente)</label><input value="sk-proj-••••••••••••••••"/></div>
+        <div class="row"><div class="field"><label>Deepgram API key</label><input value="dg_••••••••••"/></div><div class="field"><label>ElevenLabs API key</label><input value="xi_••••••••••"/></div></div></div>
+      </div>
+      <div class="card" style="grid-column:1/-1"><h3>3. Twilio (numero del agente)</h3>
+        <div class="form"><div class="row"><div class="field"><label>TWILIO_ACCOUNT_SID</label><input value="AC••••••••••••••••••••••••••••3f2a"/></div><div class="field"><label>TWILIO_AUTH_TOKEN</label><input value="••••••••••••••••••••••••••••"/></div></div>
+        <div class="row"><div class="field"><label>Numero del agente (Twilio)</label><input value="+34 900 123 456"/></div><div class="field"><label>URL publica (ngrok/cloudflare)</label><input value="https://callflow-demo.ngrok-free.app"/></div></div>
+        <div style="margin-top:4px"><span class="btn">Guardar configuracion</span><span class="btn secondary">Probar credenciales</span><span class="btn secondary">Configurar webhooks</span></div>
+        <div class="notice">Webhook de voz: <span class="code">https://callflow-demo.ngrok-free.app/twilio/voice</span> · Se configura solo al guardar.</div></div>
+      </div>
+      <div class="card"><h3>4. Comprar numero automaticamente (opcional)</h3>
+        <p class="muted" style="margin:0 0 12px;font-size:13px;line-height:1.6">Busca y compra un numero con voz en Twilio y lo deja listo con webhooks.</p>
+        <div class="row"><div class="field" style="max-width:120px"><label>Pais</label><input value="ES"/></div><div class="field"><label>Contiene</label><input value="900"/></div></div>
+        <div style="margin-top:12px"><span class="btn secondary">Buscar disponibles</span><span class="btn">Comprar y configurar</span></div>
+      </div>
+      <div class="card"><h3>5. Probar de punta a punta</h3>
+        <div class="status-grid"><div class="status-item"><span>Twilio</span><span class="ok">conectado</span></div><div class="status-item"><span>Numero agente</span><span class="ok">+34 900 123 456</span></div><div class="status-item"><span>Tu movil</span><span class="ok">+34 600 111 222</span></div><div class="status-item"><span>OpenAI</span><span class="ok">ok</span></div></div>
+        <p class="muted" style="font-size:13px;line-height:1.6;margin:0 0 12px">Pulsa para que el agente te llame a tu movil.</p>
+        <span class="btn">Llamarme ahora</span>
+        <div class="notice">Llamada de prueba lanzada a +34 600 111 222. Atiende el movil.</div>
+      </div>
+    </div>
+  </main>
+</div></body></html>
