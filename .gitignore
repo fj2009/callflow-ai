@@ -30,4 +30,5 @@ data/postgres/
 build/
 backend/build/
 backend/dist/
+dist-release/
 *.spec.bak

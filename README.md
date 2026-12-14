@@ -212,7 +212,7 @@ cd frontend && npm run dev
 # Windows (PowerShell)
 ./build.ps1
 ```
-Genera `backend/dist/callflow-ai` (o `.exe`) con el frontend embebido. (El workflow de release en GitHub Actions va en `.github/workflows/release.yml`; hay que añadirlo con un token con scope `workflow`).
+Genera `backend/dist/callflow-ai` (o `.exe`) con el frontend embebido, sin depender de GitHub Actions ni de tokens: se compila localmente con `build.sh` / `build.ps1`. El paquete Linux ya publicado está en [Releases](https://github.com/fj2009/callflow-ai/releases).
 
 ## Conectar Twilio (real)
 

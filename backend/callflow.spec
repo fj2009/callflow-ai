@@ -24,6 +24,7 @@ a = Analysis(
         'aiosqlite', 'asyncpg', 'pgvector', 'multipart', 'httpx', 'websockets',
         'langgraph', 'langchain_core', 'langchain_openai', 'openai',
         'twilio', 'deepgram', 'elevenlabs', 'redis', 'sqlalchemy.dialects.sqlite',
+        'audioop', 'audioop._audioop',
     ],
     hookspath=[],
     hooksconfig={},
